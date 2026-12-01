@@ -1,6 +1,6 @@
 import "server-only";
 import { getSql } from "./db";
-import { countsCompared, events, health, historyFor, hoursToDanger, sparklines, trends, type Health, type Point, type StatusCounts, type StatusEvent } from "./history";
+import { countsCompared, events, health, historyFor, hoursToDanger, looksTidal, sparklines, trends, type Health, type Point, type StatusCounts, type StatusEvent } from "./history";
 import type { Station } from "./types";
 
 export interface Rising {
@@ -22,6 +22,8 @@ export interface Insights {
   /** station id -> metres per hour (2-hour least-squares fit) */
   rates: Record<string, number>;
   rising: Rising[];
+  /** gauges whose last 24 hours look tidal (checked among the fastest movers only) */
+  tidal: string[];
   events: StatusEvent[];
 }
 
@@ -36,11 +38,15 @@ export async function getInsights(stations: Station[]): Promise<Insights | null>
     for (const [id, t] of tr) if (t.ratePerHour !== null) rates[id] = t.ratePerHour;
 
     const byId = new Map(stations.map((s) => [s.id, s]));
-    const candidates = Object.entries(rates)
-      .filter(([id, r]) => r > 0.005 && byId.get(id)?.level !== null && byId.has(id))
+    const pool = Object.entries(rates)
+      .filter(([id, r]) => r > 0.005 && byId.has(id) && byId.get(id)!.level !== null)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 8);
-    const spark = await sparklines(sql, candidates.map(([id]) => id), 24, now);
+      .slice(0, 60);
+    const spark = await sparklines(sql, pool.map(([id]) => id), 24, now);
+    // Estuary gauges rise and fall with the tide; ranking them as "rising fast" would mislead.
+    const tidal = pool.map(([id]) => id).filter((id) => looksTidal(spark.get(id) ?? []));
+    const tidalSet = new Set(tidal);
+    const candidates = pool.filter(([id]) => !tidalSet.has(id)).slice(0, 8);
     const rising: Rising[] = candidates.map(([id, rate]) => {
       const s = byId.get(id)!;
       return {
@@ -57,7 +63,7 @@ export async function getInsights(stations: Station[]): Promise<Insights | null>
     });
     // Only show the comparison once most gauges have an hour of history.
     const counts = cmp.stations >= stations.length * 0.8 ? { now: cmp.now, hourAgo: cmp.before, stations: cmp.stations } : null;
-    return { health: h, counts, rates, rising, events: ev };
+    return { health: h, counts, rates, rising, tidal, events: ev };
   } catch (e) {
     console.error("insights failed", e);
     return null;

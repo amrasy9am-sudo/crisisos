@@ -63,6 +63,7 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
   }, [stations]);
   const maxFlagged = Math.max(1, ...byState.map((e) => e.danger + e.warning + e.alert));
   const rates = insights?.rates ?? {};
+  const tidal = useMemo(() => new Set(insights?.tidal ?? []), [insights]);
 
   const [hist, setHist] = useState<{ id: string; points: HydroPoint[] } | null>(null);
   useEffect(() => {
@@ -70,8 +71,8 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
     let live = true;
     fetch(`/api/v1/stations/${encodeURIComponent(selected)}/history?hours=24`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (live && j) setHist({ id: selected, points: j.points }); })
-      .catch(() => {});
+      .then((j) => { if (live) setHist({ id: selected, points: j?.points ?? [] }); })
+      .catch(() => { if (live) setHist({ id: selected, points: [] }); });
     return () => { live = false; };
   }, [selected, insights]);
 
@@ -104,7 +105,7 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
         </div>
         <div className="band" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)", gap: 1 }}>
           <section className="pn">
-            <div className="ph"><h2>Naik paling laju</h2><span className="faint" style={{ marginLeft: "auto", fontSize: 12.5 }}>kadar 2 jam terakhir</span></div>
+            <div className="ph"><h2>Naik paling laju</h2><span className="faint" style={{ marginLeft: "auto", fontSize: 12.5 }} title="Stesen yang dipengaruhi air pasang surut tidak disenaraikan">kadar 2 jam, tanpa stesen pasang surut</span></div>
             {!insights ? (
               <p className="faint" style={{ padding: 14, fontSize: 13.5 }}>Sejarah bacaan tidak tersedia sekarang.</p>
             ) : insights.rising.length === 0 ? (
@@ -210,7 +211,9 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
                     <td className="dim">{s.district}</td>
                     <td className="dim">{s.state}</td>
                     <td className="r num" style={{ fontSize: 16, fontWeight: 600 }}>{fmtLevel(s.level)}</td>
-                    <td className="r" style={{ color: (rates[s.id] ?? 0) > 0.05 ? "var(--w)" : "var(--ink2)" }}>{fmtRate(rates[s.id])}</td>
+                    <td className="r" style={{ color: tidal.has(s.id) ? "var(--ink3)" : (rates[s.id] ?? 0) > 0.05 ? "var(--w)" : "var(--ink2)" }} title={tidal.has(s.id) ? "Dipengaruhi air pasang surut" : undefined}>
+                      {fmtRate(rates[s.id])}{tidal.has(s.id) && <span className="faint" style={{ fontSize: 11 }}> pasang surut</span>}
+                    </td>
                     <td className="r dim">{fmtLevel(s.thresholds.danger)}</td>
                     <td><span className={`st ${s.status}`}>{STATUS_LABEL[s.status].ms}</span></td>
                     <td className="faint">{fmtWhen(s.updatedAt)}</td>
@@ -262,7 +265,11 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
                     <span className="faint">24 jam terakhir</span>
                     <span className="dim">{rates[sel.id] !== undefined ? `${fmtRate(rates[sel.id])} cm/jam` : "kadar belum dapat dikira"}</span>
                   </div>
-                  <Hydrograph points={hist?.id === sel.id ? hist.points : []} thresholds={sel.thresholds} hours={24} height={200} width={400} />
+                  {hist?.id === sel.id ? (
+                    <Hydrograph points={hist.points} thresholds={sel.thresholds} hours={24} height={200} width={400} />
+                  ) : (
+                    <p className="faint" style={{ padding: "18px 14px", fontSize: 13 }}>Memuatkan graf…</p>
+                  )}
                 </div>
               )}
               <div style={{ padding: "0 14px 14px", display: "flex", gap: 8 }}>

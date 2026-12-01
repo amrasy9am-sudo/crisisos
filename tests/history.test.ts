@@ -121,3 +121,14 @@ describe("countsCompared", () => {
     expect(c.before.normal).toBe(2);
   });
 });
+
+describe("looksTidal", () => {
+  it("spots a semi-diurnal tide but not a flood rise", async () => {
+    const { looksTidal } = await import("@/lib/history");
+    const tide = Array.from({ length: 24 }, (_, h) => 2 + Math.sin((h / 12.4) * 2 * Math.PI));
+    const flood = Array.from({ length: 24 }, (_, h) => 5 + (h > 12 ? (h - 12) * 0.2 : 0) + (h % 2 ? 0.01 : 0));
+    expect(looksTidal(tide)).toBe(true);
+    expect(looksTidal(flood)).toBe(false);
+    expect(looksTidal([1, null, 2])).toBe(false);
+  });
+});

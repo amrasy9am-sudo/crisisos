@@ -356,3 +356,23 @@ export async function logRun(sql: Sql, source: string, stations: number, inserte
     now.toISOString(), source, stations, inserted, error,
   ]);
 }
+
+/**
+ * True when an hourly 24-hour series swings up and down like a tide (estuary gauges rise
+ * and fall about a metre twice a day). Such gauges are left out of "fastest rising".
+ */
+export function looksTidal(hourly: (number | null)[], minRange = 0.3, minStep = 0.03): boolean {
+  const v = hourly.filter((x): x is number => x !== null);
+  if (v.length < 12) return false;
+  if (Math.max(...v) - Math.min(...v) < minRange) return false;
+  let dir = 0;
+  let reversals = 0;
+  for (let i = 1; i < v.length; i++) {
+    const d = v[i] - v[i - 1];
+    if (Math.abs(d) < minStep) continue;
+    const s = Math.sign(d);
+    if (dir !== 0 && s !== dir) reversals++;
+    dir = s;
+  }
+  return reversals >= 3;
+}
