@@ -29,7 +29,7 @@ export function TopBar({ feed }: { feed?: { source: "live" | "sample"; fetchedAt
       <NavLinks />
       <div className="sp" />
       {feed && (
-        <div className="feed" title={feed.source === "live" ? "Live data from data.gov.my" : "data.gov.my could not be reached, showing sample data"}>
+        <div className="feed" title={feed.source === "live" ? "Live river levels from Public InfoBanjir (JPS Malaysia)" : "Public InfoBanjir could not be reached, showing sample data"}>
           <span className="dot" style={{ background: feed.source === "live" ? "var(--n)" : "var(--a)" }} />
           {feed.source === "live" ? "Data JPS langsung" : "Data contoh"}
           <span className="faint">

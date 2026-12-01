@@ -1,11 +1,13 @@
 import "server-only";
 import { parseStation, parseWarning } from "./parse";
+import { STATE_CODES, parseStateTable, stateUrl } from "./infobanjir";
 import type { Feed, Station, Warning } from "./types";
 import sampleStations from "../../data/sample-flood-warning.json";
 import sampleWarnings from "../../data/sample-weather-warning.json";
 
 const BASE = "https://api.data.gov.my";
-/** Cache upstream responses for 5 minutes. JPS telemetry updates roughly every 15 minutes. */
+/** Cache upstream responses for 5 minutes. JPS telemetry updates roughly every 15 minutes.
+ * MET warnings come from api.data.gov.my; river levels from Public InfoBanjir (see infobanjir.ts). */
 const REVALIDATE_SECONDS = 300;
 
 async function getJson(url: string): Promise<unknown> {
@@ -35,24 +37,52 @@ function dedupe(list: Station[]): Station[] {
   return [...byId.values()];
 }
 
+/** Current Malaysia time as "YYYY-MM-DD HH:mm:00". */
+function nowMyt(): string {
+  const d = new Date(Date.now() + 8 * 3_600_000);
+  return d.toISOString().slice(0, 16).replace("T", " ") + ":00";
+}
+
+/**
+ * The bundled sample is illustrative (it is labelled "Data contoh" everywhere it shows),
+ * so its readings are stamped with the current time to keep the demo usable offline.
+ */
+function sampleStations_(): Station[] {
+  const at = nowMyt();
+  return dedupe(rows(sampleStations).map(parseStation).filter(Boolean) as Station[]).map((s) => ({ ...s, updatedAt: at }));
+}
+
+async function getText(url: string): Promise<string> {
+  const res = await fetch(url, {
+    next: { revalidate: REVALIDATE_SECONDS },
+    headers: { accept: "text/html", "user-agent": "CrisisOS-demo (github.com/amrasy9am-sudo/crisisos)" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`${url} responded ${res.status}`);
+  return res.text();
+}
+
+/** Live JPS river levels from Public InfoBanjir, one request per state, cached 5 minutes. */
 export async function getStations(): Promise<Feed<Station>> {
   const fetchedAt = new Date().toISOString();
   if (process.env.CRISISOS_FORCE_SAMPLE === "1") {
-    return { items: dedupe(rows(sampleStations).map(parseStation).filter(Boolean) as Station[]), source: "sample", fetchedAt };
+    return { items: sampleStations_(), source: "sample", fetchedAt };
   }
-  try {
-    const body = await getJson(`${BASE}/flood-warning?limit=3000`);
-    const items = dedupe(rows(body).map(parseStation).filter(Boolean) as Station[]);
-    if (items.length === 0) throw new Error("flood-warning returned no usable stations");
-    return { items, source: "live", fetchedAt };
-  } catch (e) {
+  const codes = Object.keys(STATE_CODES);
+  const results = await Promise.allSettled(codes.map(async (c) => parseStateTable(await getText(stateUrl(c)), c)));
+  const items = dedupe(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
+  const failed = results.filter((r) => r.status === "rejected").length;
+  // Several states failing usually means the source is down or blocking us: use the sample.
+  if (items.length < 100 || failed > 4) {
+    const first = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
     return {
-      items: dedupe(rows(sampleStations).map(parseStation).filter(Boolean) as Station[]),
+      items: sampleStations_(),
       source: "sample",
       fetchedAt,
-      error: e instanceof Error ? e.message : String(e),
+      error: `Public InfoBanjir unavailable (${failed}/${codes.length} states failed${first ? `: ${String(first.reason?.message ?? first.reason)}` : ""})`,
     };
   }
+  return { items, source: "live", fetchedAt, ...(failed ? { error: `${failed} state table(s) could not be read` } : {}) };
 }
 
 /** Active MET warnings: valid_to in the future, newest first. */

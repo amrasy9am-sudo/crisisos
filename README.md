@@ -1,11 +1,11 @@
 # CrisisOS Malaysia
 
-**Flood information for Malaysia, built on live open data from JPS and MET Malaysia.**
+**Flood information for Malaysia, built on live river levels from JPS and weather warnings from MET Malaysia.**
 Check whether your area is at risk, see every river gauge on one map, and ask questions in your own dialect.
 
 > **Demonstration project, not an official warning service.** Follow JPS (Public InfoBanjir), MET Malaysia (myCuaca) and NADMA (Portal Bencana). Emergency: **999**.
 
-**Live demo:** _https://crisisos.vercel.app_ (replace with your Vercel URL after deploying)
+**Live demo:** https://crisisos-ashy.vercel.app
 
 ![Peta sungai: national river map](docs/screenshots/command.png)
 
@@ -13,10 +13,10 @@ Check whether your area is at risk, see every river gauge on one map, and ask qu
 
 | Page | What you can do |
 |---|---|
-| **Peta sungai** (`/command`) | Every JPS river gauge on a zoomable map of Malaysia, coloured by official threshold status; sortable table; staff-gauge view of each station; active MET Malaysia warnings |
+| **Peta sungai** (`/command`) | About 690 live JPS river gauges: a zoomable map of Malaysia coloured by official status, a searchable table, a staff-gauge view of each station, and active MET Malaysia warnings |
 | **Semak rumah saya** (`/check`) | Type a village or town, or use GPS. Get an indicative risk level from the nearest gauges within 25 km, with the reason shown |
 | **Tanya CrisisOS** (`/tanya`) | Ask anything about floods in Malay, English or dialect (Kelantan, Terengganu, northern, SMS short forms). Answers are built from live data with source and time; emergencies always get 999 |
-| **Stesen** (`/stations/[id]`) | Current level, change, rainfall, JPS thresholds and nearby gauges |
+| **Stesen** (`/stations/[id]`) | Current level, distance to danger level, JPS thresholds and nearby gauges |
 | **Open API** | `GET /api/v1/stations`, `GET /api/v1/warnings`, `GET /api/v1/risk?lat=&lon=`, `POST /api/tanya` |
 | **Telegram bot** | Optional webhook at `/api/telegram` for the same assistant |
 
@@ -27,10 +27,12 @@ Check whether your area is at risk, see every river gauge on one map, and ask qu
 ## How it works
 
 ```
-data.gov.my  ──►  /lib/data.ts  ──►  parse.ts (normalise, thresholds → status)
- (JPS, MET)        5-min cache            │
-     ✗ unreachable → bundled sample,      ▼
-       clearly labelled              Server Components (map, tables, station pages)
+Public InfoBanjir (JPS) ─► infobanjir.ts ─► 16 state tables → stations + JPS status
+data.gov.my (MET)       ─► data.ts       ─► active weather warnings
+station-coords.json     ─► coordinates for ~430 gauges (from data.gov.my station metadata)
+        5-min cache │  ✗ source unreachable → bundled sample, clearly labelled
+                    ▼
+                                     Server Components (map, tables, station pages)
                                      /api/v1/*  (REST, Zod-validated)
                                      /api/tanya ─► normalise dialect ─► find place ─► live-data tools ─► answer
                                                     (rule-based fallback when no AI key)
@@ -38,14 +40,15 @@ data.gov.my  ──►  /lib/data.ts  ──►  parse.ts (normalise, thresholds
 
 - **Next.js 15 (App Router) + TypeScript**, deployed on **Vercel**. Pages are statically rendered and revalidated every 5 minutes.
 - **Map:** custom SVG renderer with `d3-geo` and `d3-zoom`, Natural Earth coastlines. No map-tile service or API key needed.
-- **Status:** computed from each gauge's own JPS alert, warning and danger levels; falls back to the JPS indicator text.
+- **Live river data:** the `api.data.gov.my/flood-warning` dataset stopped updating on 23 Feb 2024 (checked 1 Dec 2026), so river levels are read from the per-state tables on Public InfoBanjir, cached for 5 minutes. Status is the one JPS marks on each reading. Coordinates come from data.gov.my station metadata, matched by station ID and name; gauges that cannot be matched stay in the table but not on the map.
+- **Freshness:** readings older than 6 hours are ignored by the risk check.
 - **Risk at a point:** the most severe gauge within 25 km decides it; danger or warning within 10 km is "high". Simple on purpose and explained on the page. It is not a household flood model.
 - **Tanya CrisisOS:** a dialect lexicon and gazetteer understand the question; with `ANTHROPIC_API_KEY` set, a language model answers using read-only tools (`find_place`, `risk_at`, `gauges_in_state`, `active_warnings`, `nearest_gauges`) via the Vercel AI SDK. Without a key, or if the model fails, a rule-based engine answers from the same data. Emergencies bypass the model entirely.
-- **Resilience:** if data.gov.my is down, the app shows a bundled sample with a visible "sample data" notice instead of breaking.
+- **Resilience:** if Public InfoBanjir cannot be reached, the app shows a bundled sample with a visible "sample data" notice instead of breaking. Functions run in Vercel's Singapore region (`vercel.json`).
 
 ## Quality
 
-- **38 unit tests** (Vitest): data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
+- **46 unit tests** (Vitest): Public InfoBanjir table parsing, data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
 - **Dialect evaluation:** `npm run eval:tanya` checks intent and place understanding on a set of real-style questions in Kelantan, Terengganu and northern dialect, SMS short forms and English. The current set has 30 questions and was used during development, so its score is optimistic; the next step is a held-out set of 200.
 - **CI:** type check, lint, tests, dialect evaluation and build run on every push (GitHub Actions).
 - **Security headers**, input validation with Zod, per-client rate limiting on the assistant.
@@ -80,7 +83,8 @@ The full product proposal (53 pages) describes all modules, architecture and the
 
 ## Data and licences
 
-- River levels and rainfall: JPS via `api.data.gov.my/flood-warning`.
+- River levels and thresholds: Public InfoBanjir, Department of Irrigation and Drainage (JPS) Malaysia, read for a non-commercial demo with attribution. For anything beyond a demo, request data access from JPS.
+- Station coordinates: `api.data.gov.my/flood-warning` station metadata.
 - Weather warnings: MET Malaysia via `api.data.gov.my/weather/warning`.
 - "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0." No government logos are used, and nothing here implies endorsement by any agency.
 - Coastlines: Natural Earth (public domain) via `world-atlas`.

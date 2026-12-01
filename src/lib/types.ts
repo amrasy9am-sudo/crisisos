@@ -6,8 +6,9 @@ export interface Station {
   district: string;
   state: string;
   basin: string;
-  lat: number;
-  lon: number;
+  /** null when JPS publishes the gauge without coordinates we can match */
+  lat: number | null;
+  lon: number | null;
   level: number | null;
   /** change since previous reading, metres (positive = rising) */
   change: number | null;
@@ -37,7 +38,7 @@ export interface Warning {
 
 export interface Feed<T> {
   items: T[];
-  /** "live" when fetched from data.gov.my, "sample" when the bundled snapshot is used */
+  /** "live" when fetched from the upstream service, "sample" when the bundled snapshot is used */
   source: "live" | "sample";
   fetchedAt: string;
   error?: string;
@@ -52,3 +53,19 @@ export const STATUS_LABEL: Record<Status, { en: string; ms: string }> = {
   danger: { en: "Danger", ms: "Bahaya" },
   unknown: { en: "No data", ms: "Tiada data" },
 };
+
+export type LocatedStation = Station & { lat: number; lon: number };
+
+export function isLocated(s: Station): s is LocatedStation {
+  return s.lat !== null && s.lon !== null;
+}
+
+/** A reading older than this is treated as stale and ignored by the risk check. */
+export const STALE_AFTER_HOURS = 6;
+
+/** updatedAt is Malaysia local time ("YYYY-MM-DD HH:mm:ss"). */
+export function readingAgeHours(s: Pick<Station, "updatedAt">, now = Date.now()): number | null {
+  if (!s.updatedAt) return null;
+  const t = Date.parse(s.updatedAt.replace(" ", "T") + "+08:00");
+  return Number.isFinite(t) ? (now - t) / 3_600_000 : null;
+}

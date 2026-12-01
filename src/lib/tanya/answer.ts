@@ -39,7 +39,7 @@ export function answerWithRules(message: string, stations: Station[], warnings: 
   const intent = intentOf(message);
   const understood = normalise(message);
   const place = findPlace(message, stations);
-  const srcStations = source === "live" ? "JPS melalui data.gov.my" : "data contoh (bukan bacaan sebenar)";
+  const srcStations = source === "live" ? "JPS (Public InfoBanjir)" : "data contoh (bukan bacaan sebenar)";
   const sources: string[] = [];
   let text = "";
 

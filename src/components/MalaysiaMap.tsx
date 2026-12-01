@@ -110,6 +110,7 @@ export function MalaysiaMap({ stations, selectedId, onSelect, height = 560, init
             );
           })}
           {sorted.map((s) => {
+            if (s.lat === null || s.lon === null) return null;
             const p = projection([s.lon, s.lat]);
             if (!p) return null;
             const r = (s.status === "danger" ? 5.5 : s.status === "warning" ? 4.8 : 3.8) / Math.sqrt(k);

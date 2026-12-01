@@ -4,7 +4,8 @@ import { TopBar } from "@/components/Shell";
 export const metadata: Metadata = { title: "Sumber dan lesen data" };
 
 const ROWS = [
-  ["Paras air sungai dan hujan (JPS)", "api.data.gov.my/flood-warning", "Malaysian Government Open Data Terms of Use 1.0", "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0."],
+  ["Paras air sungai dan paras ambang (JPS)", "publicinfobanjir.water.gov.my", "Hak cipta JPS Malaysia. Dibaca setiap 5 minit untuk demo bukan komersial, dengan atribusi.", "Sumber: Public InfoBanjir, Jabatan Pengairan dan Saliran Malaysia."],
+  ["Koordinat stesen sungai", "api.data.gov.my/flood-warning", "Malaysian Government Open Data Terms of Use 1.0", "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0."],
   ["Amaran cuaca (MET Malaysia)", "api.data.gov.my/weather/warning", "Malaysian Government Open Data Terms of Use 1.0", "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0."],
   ["Garis pantai dan sempadan negara", "Natural Earth via world-atlas", "Public domain", "Made with Natural Earth."],
 ];
@@ -26,6 +27,10 @@ export default function Sources() {
             ))}
           </tbody>
         </table>
+        <h2 style={{ fontFamily: "var(--num)", fontSize: 26, marginTop: 30 }}>Kenapa bukan API data.gov.my untuk paras sungai?</h2>
+        <p className="dim" style={{ marginTop: 8 }}>
+          Set data <span className="code">flood-warning</span> di data.gov.my berhenti dikemas kini pada 23 Februari 2024 (disemak 1 Disember 2026). Jadi CrisisOS membaca jadual paras air terkini di Public InfoBanjir, dan hanya menggunakan data.gov.my untuk koordinat stesen. Stesen yang koordinatnya tidak dapat dipadankan tetap dipaparkan dalam jadual, tetapi tidak di peta. Bacaan yang lebih lama daripada 6 jam tidak digunakan untuk anggaran risiko.
+        </p>
         <h2 style={{ fontFamily: "var(--num)", fontSize: 26, marginTop: 30 }}>Bagaimana risiko dikira</h2>
         <p className="dim" style={{ marginTop: 8 }}>
           Untuk lokasi anda, CrisisOS mencari stesen sungai JPS dalam lingkungan 25 km. Stesen dengan status paling tinggi menentukan anggaran: paras bahaya atau amaran dalam 10 km dianggap risiko tinggi, lebih jauh dianggap sederhana. Ini sengaja dibuat mudah dan telus. Ia bukan model kedalaman air untuk rumah anda; model itu dirancang untuk Peringkat 2.

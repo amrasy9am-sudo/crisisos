@@ -1,4 +1,5 @@
 import type { Station } from "../types";
+import { isLocated } from "../types";
 import { clean } from "./normalise";
 
 export interface Place {
@@ -72,7 +73,7 @@ export function findPlace(text: string, stations: Station[] = []): Place | null 
     const m = t.match(/ (?:sg\.?|sungai|sunga) ([a-z]+)/);
     if (m) {
       const river = m[1];
-      const onRiver = stations.filter((s) => clean(s.name).replace(/^sg\.?\s*|^sungai\s*/, "").startsWith(river));
+      const onRiver = stations.filter(isLocated).filter((s) => clean(s.name).replace(/^sg\.?\s*|^sungai\s*/, "").startsWith(river));
       const order = { danger: 4, warning: 3, alert: 2, normal: 1, unknown: 0 } as const;
       const top = onRiver.sort((a, b) => order[b.status] - order[a.status])[0];
       if (top) return { name: top.name, lat: top.lat, lon: top.lon, kind: "town", state: top.state };
@@ -80,7 +81,7 @@ export function findPlace(text: string, stations: Station[] = []): Place | null 
   }
   // Fall back to station districts, e.g. "Besut" or "Segamat".
   if (!best) {
-    for (const s of stations) {
+    for (const s of stations.filter(isLocated)) {
       if (s.district) consider({ name: s.district, lat: s.lat, lon: s.lon, kind: "district", state: s.state }, s.district);
     }
   }

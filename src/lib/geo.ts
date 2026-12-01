@@ -1,5 +1,5 @@
-import type { Station, Status } from "./types";
-import { STATUS_ORDER } from "./types";
+import type { LocatedStation, Station, Status } from "./types";
+import { STATUS_ORDER, STALE_AFTER_HOURS, isLocated, readingAgeHours } from "./types";
 
 const R = 6371; // km
 
@@ -11,8 +11,9 @@ export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lo
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function nearest(stations: Station[], at: { lat: number; lon: number }, n = 5): (Station & { km: number })[] {
+export function nearest(stations: Station[], at: { lat: number; lon: number }, n = 5): (LocatedStation & { km: number })[] {
   return stations
+    .filter(isLocated)
     .map((s) => ({ ...s, km: distanceKm(at, s) }))
     .sort((a, b) => a.km - b.km)
     .slice(0, n);
@@ -22,8 +23,8 @@ export interface RiskResult {
   level: "low" | "medium" | "high" | "unknown";
   reason: string;
   reasonMs: string;
-  driver: (Station & { km: number }) | null;
-  nearby: (Station & { km: number })[];
+  driver: (LocatedStation & { km: number }) | null;
+  nearby: (LocatedStation & { km: number })[];
 }
 
 /**
@@ -31,13 +32,17 @@ export interface RiskResult {
  * This is deliberately simple and transparent: it is NOT a household flood model.
  * Gauges further than 25 km are ignored; closer gauges weigh more.
  */
-export function riskAt(stations: Station[], at: { lat: number; lon: number }): RiskResult {
-  const nearby = nearest(stations, at, 6).filter((s) => s.km <= 25 && s.status !== "unknown");
+export function riskAt(stations: Station[], at: { lat: number; lon: number }, now = Date.now()): RiskResult {
+  const fresh = (s: Station) => {
+    const age = readingAgeHours(s, now);
+    return age !== null && age <= STALE_AFTER_HOURS;
+  };
+  const nearby = nearest(stations, at, 6).filter((s) => s.km <= 25 && s.status !== "unknown" && fresh(s));
   if (nearby.length === 0) {
     return {
       level: "unknown",
-      reason: "No working JPS gauge within 25 km of this place.",
-      reasonMs: "Tiada stesen JPS yang aktif dalam lingkungan 25 km dari lokasi ini.",
+      reason: "No JPS gauge with a recent reading within 25 km of this place.",
+      reasonMs: "Tiada stesen JPS dengan bacaan terkini dalam lingkungan 25 km dari lokasi ini.",
       driver: null,
       nearby: nearest(stations, at, 3),
     };

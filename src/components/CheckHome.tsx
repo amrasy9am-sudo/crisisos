@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Station } from "@/lib/types";
-import { STATUS_LABEL } from "@/lib/types";
+import { STATUS_LABEL, isLocated } from "@/lib/types";
 import { riskAt } from "@/lib/geo";
 import { MalaysiaMap } from "./MalaysiaMap";
 import { fmtLevel, fmtWhen } from "@/lib/format";
@@ -25,7 +25,7 @@ export function CheckHome({ stations, places, source }: { stations: Station[]; p
     const t = q.trim().toLowerCase();
     if (t.length < 2) return [];
     const fromPlaces = places.filter((p) => p.name.toLowerCase().includes(t));
-    const fromDistricts = [...new Map(stations.filter((s) => s.district.toLowerCase().includes(t)).map((s) => [s.district, { name: s.district, lat: s.lat, lon: s.lon, state: s.state }])).values()];
+    const fromDistricts = [...new Map(stations.filter(isLocated).filter((s) => s.district.toLowerCase().includes(t)).map((s) => [s.district, { name: s.district, lat: s.lat, lon: s.lon, state: s.state }])).values()];
     return [...fromPlaces, ...fromDistricts.filter((d) => !fromPlaces.some((p) => p.name === d.name))].slice(0, 8);
   }, [q, places, stations]);
   const r = at ? riskAt(stations, at) : null;

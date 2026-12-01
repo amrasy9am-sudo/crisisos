@@ -23,7 +23,7 @@ Rules you must follow:
 - Answer in simple Bahasa Melayu (Grade 5 reading level) unless the user writes in English. Keep answers under 120 words.
 - Users often write in Kelantan, Terengganu or northern dialect, slang or short forms. Common words: ${hints}.
 - Never state a river level, warning or risk from memory. Always call a tool first and use only what it returns.
-- Always say the time of the reading and that it comes from JPS or MET Malaysia via data.gov.my${source === "sample" ? " (NOTE: the data is currently a SAMPLE snapshot, say so clearly)" : ""}.
+- Always say the time of the reading and that it comes from JPS (Public InfoBanjir) or MET Malaysia (data.gov.my)${source === "sample" ? " (NOTE: the data is currently a SAMPLE snapshot, say so clearly)" : ""}.
 - If data is missing or old, say so. Do not guess.
 - If anyone may be in danger, tell them to call 999 first. You cannot send rescue; never imply you can.
 - Official warnings from JPS, MET Malaysia and NADMA always come first. Do not contradict them.
@@ -53,7 +53,7 @@ export async function answer(
       description: "Indicative flood risk and the nearest JPS river gauges for a coordinate.",
       inputSchema: z.object({ lat: z.number(), lon: z.number() }),
       execute: async ({ lat, lon }) => {
-        sources.add(source === "live" ? "JPS via data.gov.my" : "sample data");
+        sources.add(source === "live" ? "JPS Public InfoBanjir" : "sample data");
         const r = riskAt(stations, { lat, lon });
         return {
           risk: r.level,
@@ -66,7 +66,7 @@ export async function answer(
       description: "Gauges at alert level or above in a state, most severe first.",
       inputSchema: z.object({ state: z.string() }),
       execute: async ({ state }) => {
-        sources.add(source === "live" ? "JPS via data.gov.my" : "sample data");
+        sources.add(source === "live" ? "JPS Public InfoBanjir" : "sample data");
         const list = stations
           .filter((s) => s.state.toLowerCase().includes(state.toLowerCase()))
           .filter((s) => s.status === "danger" || s.status === "warning" || s.status === "alert")
@@ -86,7 +86,7 @@ export async function answer(
       description: "The nearest river gauges to a coordinate, regardless of status.",
       inputSchema: z.object({ lat: z.number(), lon: z.number() }),
       execute: async ({ lat, lon }) => {
-        sources.add(source === "live" ? "JPS via data.gov.my" : "sample data");
+        sources.add(source === "live" ? "JPS Public InfoBanjir" : "sample data");
         return nearest(stations, { lat, lon }, 3).map((s) => ({ km: Number(s.km.toFixed(1)), summary: describeStation(s) }));
       },
     }),

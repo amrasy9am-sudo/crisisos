@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     source: feed.source,
     fetchedAt: feed.fetchedAt,
-    notice: "Demonstration project, not an official warning. Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0.",
+    notice: "Demonstration project, not an official warning. River levels: Public InfoBanjir, Department of Irrigation and Drainage (JPS) Malaysia. Station coordinates: data.gov.my, subject to the Malaysian Government Open Data Terms of Use 1.0.",
     count: items.length,
     stations: items,
   });

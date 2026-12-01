@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStations } from "@/lib/data";
 import { nearest } from "@/lib/geo";
-import { STATUS_LABEL } from "@/lib/types";
+import { STATUS_LABEL, isLocated } from "@/lib/types";
 import { TopBar } from "@/components/Shell";
 import { StaffGauge } from "@/components/StaffGauge";
 import { SourceNotice } from "@/components/SourceNotice";
@@ -27,7 +27,8 @@ export default async function StationPage({ params }: Params) {
   const s = feed.items.find((x) => x.id === decodeURIComponent(id));
   if (!s) notFound();
   const above = aboveDanger(s);
-  const others = nearest(feed.items.filter((x) => x.id !== s.id), s, 6);
+  const here = isLocated(s) ? s : null;
+  const others = here ? nearest(feed.items.filter((x) => x.id !== s.id), here, 6) : [];
   const color = s.status === "normal" || s.status === "unknown" ? "var(--ink)" : `var(--${s.status[0]})`;
   return (
     <>
@@ -47,8 +48,8 @@ export default async function StationPage({ params }: Params) {
                 <div style={{ margin: "6px 0 14px" }}><span className={`st ${s.status}`}>{STATUS_LABEL[s.status].ms}</span></div>
                 <dl style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "6px 18px", fontSize: 14.5 }}>
                   <dt className="faint">Berbanding paras bahaya</dt><dd>{above === null ? "-" : `${above > 0 ? "+" : ""}${above.toFixed(2)} m`}</dd>
-                  <dt className="faint">Perubahan terkini</dt><dd>{fmtChange(s.change)} m, {TREND_MS[s.trend]}</dd>
-                  <dt className="faint">Hujan 1 jam / hari ini</dt><dd>{s.rain1h ?? "-"} / {s.rainToday ?? "-"} mm</dd>
+                  {s.change !== null && <><dt className="faint">Perubahan terkini</dt><dd>{fmtChange(s.change)} m, {TREND_MS[s.trend]}</dd></>}
+                  {(s.rain1h !== null || s.rainToday !== null) && <><dt className="faint">Hujan 1 jam / hari ini</dt><dd>{s.rain1h ?? "-"} / {s.rainToday ?? "-"} mm</dd></>}
                   <dt className="faint">Bacaan</dt><dd>{fmtWhen(s.updatedAt)}</dd>
                 </dl>
               </div>
@@ -68,7 +69,13 @@ export default async function StationPage({ params }: Params) {
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 1, background: "var(--rule)", marginTop: 1, border: "1px solid var(--rule)" }} className="hero-grid">
-            <MalaysiaMap stations={[s, ...others]} selectedId={s.id} height={360} initialRegion={s.lon > 105 ? "borneo" : "peninsula"} />
+            {here ? (
+              <MalaysiaMap stations={[s, ...others]} selectedId={s.id} height={360} initialRegion={here.lon > 105 ? "borneo" : "peninsula"} />
+            ) : (
+              <div className="pn" style={{ padding: 20 }}>
+                <div className="note">Koordinat stesen ini tidak dapat dipadankan dengan senarai stesen data.gov.my, jadi ia tidak dipaparkan di peta dan tidak digunakan dalam semakan risiko rumah.</div>
+              </div>
+            )}
             <div className="pn">
               <div className="ph"><h2>Stesen berdekatan</h2></div>
               <table className="tb">
@@ -84,7 +91,7 @@ export default async function StationPage({ params }: Params) {
               </table>
             </div>
           </div>
-          <p className="faint" style={{ fontSize: 12.5, marginTop: 14 }}>Sumber: JPS melalui data.gov.my. Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0.</p>
+          <p className="faint" style={{ fontSize: 12.5, marginTop: 14 }}>Sumber paras air: Public InfoBanjir, JPS Malaysia. Koordinat stesen: data.gov.my (Malaysian Government Open Data Terms of Use 1.0).</p>
         </div>
       </main>
     </>

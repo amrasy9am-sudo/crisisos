@@ -26,6 +26,7 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
     stations.forEach((s) => c[s.status]++);
     return c;
   }, [stations]);
+  const unmapped = useMemo(() => stations.filter((s) => s.lat === null || s.lon === null).length, [stations]);
   const rows = ranked
     .filter((s) => (filter === "all" ? true : s.status === "danger" || s.status === "warning" || s.status === "alert"))
     .filter((s) => !q || `${s.name} ${s.district} ${s.state} ${s.basin}`.toLowerCase().includes(q.toLowerCase()))
@@ -47,6 +48,11 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
           </div>
         </div>
         <MalaysiaMap stations={stations} selectedId={selected} onSelect={setSelected} height={520} />
+        {unmapped > 0 && (
+          <div className="pn" style={{ padding: "8px 14px", fontSize: 13 }}>
+            <span className="faint">{unmapped} stesen tiada koordinat yang boleh dipadankan, jadi ia hanya muncul dalam jadual di bawah, bukan di peta.</span>
+          </div>
+        )}
         <div className="pn">
           <div className="ph">
             <h2>Stesen sungai JPS</h2>
@@ -98,13 +104,13 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
                     <span className="k" style={{ fontSize: 44, color: sel.status === "normal" || sel.status === "unknown" ? "var(--ink)" : `var(--${sel.status[0]})` }}>{fmtLevel(sel.level)}</span>
                     <span className="dim">m</span>
                   </div>
-                  <div style={{ margin: "4px 0 10px" }}><span className={`st ${sel.status}`}>{STATUS_LABEL[sel.status].ms}</span> <span className="dim" style={{ fontSize: 13 }}>, {TREND_MS[sel.trend]}</span></div>
+                  <div style={{ margin: "4px 0 10px" }}><span className={`st ${sel.status}`}>{STATUS_LABEL[sel.status].ms}</span>{sel.trend !== "unknown" && <span className="dim" style={{ fontSize: 13 }}>, {TREND_MS[sel.trend]}</span>}</div>
                   <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 12px", fontSize: 13.5 }}>
                     <dt className="faint">Waspada</dt><dd style={{ textAlign: "right" }}>{fmtLevel(sel.thresholds.alert)} m</dd>
                     <dt className="faint">Amaran</dt><dd style={{ textAlign: "right" }}>{fmtLevel(sel.thresholds.warning)} m</dd>
                     <dt className="faint">Bahaya</dt><dd style={{ textAlign: "right" }}>{fmtLevel(sel.thresholds.danger)} m</dd>
-                    <dt className="faint">Hujan 1 jam</dt><dd style={{ textAlign: "right" }}>{sel.rain1h ?? "-"} mm</dd>
-                    <dt className="faint">Hujan hari ini</dt><dd style={{ textAlign: "right" }}>{sel.rainToday ?? "-"} mm</dd>
+                    {sel.rain1h !== null && <><dt className="faint">Hujan 1 jam</dt><dd style={{ textAlign: "right" }}>{sel.rain1h} mm</dd></>}
+                    {sel.rainToday !== null && <><dt className="faint">Hujan hari ini</dt><dd style={{ textAlign: "right" }}>{sel.rainToday} mm</dd></>}
                     <dt className="faint">Bacaan</dt><dd style={{ textAlign: "right" }}>{fmtWhen(sel.updatedAt)}</dd>
                   </dl>
                 </div>

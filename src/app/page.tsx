@@ -48,7 +48,7 @@ export default async function Home() {
             </Link>
           ))}
           <div className="faint" style={{ padding: "14px 20px", whiteSpace: "nowrap" }}>
-            {stations.source === "live" ? `Dikemas kini ${fmtWhen(stations.items[0]?.updatedAt ?? null)} dari JPS` : "Data contoh: data.gov.my tidak dapat dihubungi"}
+            {stations.source === "live" ? `Bacaan terkini ${fmtWhen(stations.items.reduce<string | null>((m, s) => (s.updatedAt && (!m || s.updatedAt > m) ? s.updatedAt : m), null))}, dari Public InfoBanjir JPS` : "Data contoh: Public InfoBanjir tidak dapat dihubungi"}
           </div>
         </section>
         <section className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 20 }}>
@@ -64,7 +64,7 @@ export default async function Home() {
           ))}
         </section>
         <footer className="wrap faint" style={{ paddingTop: 0, fontSize: 13 }}>
-          CrisisOS ialah projek demonstrasi oleh Mohamad Amirul Asyraf, bukan perkhidmatan amaran rasmi. Data JPS dan MET Malaysia melalui data.gov.my, tertakluk kepada Malaysian Government Open Data Terms of Use 1.0. <Link href="/sources">Sumber dan lesen data</Link>.
+          CrisisOS ialah projek demonstrasi oleh Mohamad Amirul Asyraf, bukan perkhidmatan amaran rasmi. Paras sungai dibaca daripada Public InfoBanjir (JPS Malaysia). Amaran cuaca MET Malaysia dan koordinat stesen melalui data.gov.my, tertakluk kepada Malaysian Government Open Data Terms of Use 1.0. <Link href="/sources">Sumber dan lesen data</Link>.
         </footer>
       </main>
     </>
