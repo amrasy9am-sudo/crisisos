@@ -47,12 +47,14 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
             <div className="kl">amaran MET aktif</div>
           </div>
         </div>
-        <MalaysiaMap stations={stations} selectedId={selected} onSelect={setSelected} height={520} />
-        {unmapped > 0 && (
-          <div className="pn" style={{ padding: "8px 14px", fontSize: 13 }}>
-            <span className="faint">{unmapped} stesen tiada koordinat yang boleh dipadankan, jadi ia hanya muncul dalam jadual di bawah, bukan di peta.</span>
-          </div>
-        )}
+        <div style={{ display: "grid", gap: 1, minWidth: 0 }}>
+          <MalaysiaMap stations={stations} selectedId={selected} onSelect={setSelected} height={520} />
+          {unmapped > 0 && (
+            <div className="pn" style={{ padding: "8px 14px", fontSize: 13 }}>
+              <span className="faint">{unmapped} stesen tiada koordinat yang boleh dipadankan, jadi ia hanya muncul dalam jadual di bawah, bukan di peta.</span>
+            </div>
+          )}
+        </div>
         <div className="pn">
           <div className="ph">
             <h2>Stesen sungai JPS</h2>
