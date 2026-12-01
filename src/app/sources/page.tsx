@@ -7,6 +7,7 @@ const ROWS = [
   ["Paras air sungai dan paras ambang (JPS)", "publicinfobanjir.water.gov.my", "Hak cipta JPS Malaysia. Dibaca setiap 5 minit untuk demo bukan komersial, dengan atribusi.", "Sumber: Public InfoBanjir, Jabatan Pengairan dan Saliran Malaysia."],
   ["Koordinat stesen sungai", "api.data.gov.my/flood-warning", "Malaysian Government Open Data Terms of Use 1.0", "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0."],
   ["Amaran cuaca (MET Malaysia)", "api.data.gov.my/weather/warning", "Malaysian Government Open Data Terms of Use 1.0", "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0."],
+  ["Carian nama tempat (Semak rumah saya)", "nominatim.openstreetmap.org", "Open Database License (ODbL)", "© OpenStreetMap contributors. Hanya apabila anda tekan Cari, disimpan sementara 24 jam."],
   ["Garis pantai dan sempadan negara", "Natural Earth via world-atlas", "Public domain", "Made with Natural Earth."],
 ];
 

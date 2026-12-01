@@ -13,7 +13,7 @@ export default async function CheckPage() {
     <>
       <TopBar feed={feed} />
       <main>
-        <CheckHome stations={feed.items} places={PLACES.map(({ name, lat, lon, state }) => ({ name, lat, lon, state }))} source={feed.source} />
+        <CheckHome stations={feed.items} places={PLACES.map(({ name, lat, lon, state, aliases }) => ({ name, lat, lon, state, aliases }))} source={feed.source} />
       </main>
     </>
   );

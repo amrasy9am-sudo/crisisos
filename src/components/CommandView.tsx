@@ -27,9 +27,11 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
     return c;
   }, [stations]);
   const unmapped = useMemo(() => stations.filter((s) => s.lat === null || s.lon === null).length, [stations]);
+  const query = q.trim().toLowerCase();
+  // A search looks through every station, whatever the filter, so "manjung" never hides behind "Waspada ke atas".
   const rows = ranked
-    .filter((s) => (filter === "all" ? true : s.status === "danger" || s.status === "warning" || s.status === "alert"))
-    .filter((s) => !q || `${s.name} ${s.district} ${s.state} ${s.basin}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((s) => (query || filter === "all" ? true : s.status === "danger" || s.status === "warning" || s.status === "alert"))
+    .filter((s) => !query || `${s.name} ${s.district} ${s.state} ${s.basin}`.toLowerCase().includes(query))
     .slice(0, 200);
 
   return (
@@ -87,7 +89,16 @@ export function CommandView({ stations, warnings }: { stations: Station[]; warni
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={8} className="faint" style={{ padding: 20 }}>Tiada stesen pada paras waspada atau lebih tinggi. Pilih &quot;Semua&quot; untuk lihat semua stesen.</td></tr>
+                  <tr><td colSpan={8} className="faint" style={{ padding: 20 }}>
+                    {query ? (
+                      <>
+                        Tiada stesen sungai JPS yang nama, daerah atau lembangannya mengandungi &quot;{q.trim()}&quot;.{" "}
+                        <Link href={`/check?q=${encodeURIComponent(q.trim())}`}>Semak risiko banjir untuk {q.trim()}</Link> berdasarkan stesen terdekat.
+                      </>
+                    ) : (
+                      <>Tiada stesen pada paras waspada atau lebih tinggi sekarang. Pilih &quot;Semua&quot; untuk lihat semua stesen.</>
+                    )}
+                  </td></tr>
                 )}
               </tbody>
             </table>

@@ -14,10 +14,10 @@ Check whether your area is at risk, see every river gauge on one map, and ask qu
 | Page | What you can do |
 |---|---|
 | **Peta sungai** (`/command`) | About 690 live JPS river gauges: a zoomable map of Malaysia coloured by official status, a searchable table, a staff-gauge view of each station, and active MET Malaysia warnings |
-| **Semak rumah saya** (`/check`) | Type a village or town, or use GPS. Get an indicative risk level from the nearest gauges within 25 km, with the reason shown |
+| **Semak rumah saya** (`/check`) | Type any village, taman or town in Malaysia (OpenStreetMap search), or use GPS. Get an indicative risk level from the nearest gauges within 25 km, with the reason shown |
 | **Tanya CrisisOS** (`/tanya`) | Ask anything about floods in Malay, English or dialect (Kelantan, Terengganu, northern, SMS short forms). Answers are built from live data with source and time; emergencies always get 999 |
 | **Stesen** (`/stations/[id]`) | Current level, distance to danger level, JPS thresholds and nearby gauges |
-| **Open API** | `GET /api/v1/stations`, `GET /api/v1/warnings`, `GET /api/v1/risk?lat=&lon=`, `POST /api/tanya` |
+| **Open API** | `GET /api/v1/stations`, `GET /api/v1/warnings`, `GET /api/v1/risk?lat=&lon=`, `GET /api/v1/geocode?q=`, `POST /api/tanya` |
 | **Telegram bot** | Optional webhook at `/api/telegram` for the same assistant |
 
 | Check my home | Tanya CrisisOS |
@@ -48,7 +48,7 @@ station-coords.json     ─► coordinates for ~430 gauges (from data.gov.my sta
 
 ## Quality
 
-- **49 unit tests** (Vitest): Public InfoBanjir table parsing, MET warning filtering, data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
+- **51 unit tests** (Vitest): Public InfoBanjir table parsing, MET warning filtering, data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
 - **Dialect evaluation:** `npm run eval:tanya` checks intent and place understanding on a set of real-style questions in Kelantan, Terengganu and northern dialect, SMS short forms and English. The current set has 30 questions and was used during development, so its score is optimistic; the next step is a held-out set of 200.
 - **CI:** type check, lint, tests, dialect evaluation and build run on every push (GitHub Actions).
 - **Security headers**, input validation with Zod, per-client rate limiting on the assistant.
@@ -87,6 +87,7 @@ The full product proposal (53 pages) describes all modules, architecture and the
 - Station coordinates: `api.data.gov.my/flood-warning` station metadata.
 - Weather warnings: MET Malaysia via `api.data.gov.my/weather/warning`.
 - "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0." No government logos are used, and nothing here implies endorsement by any agency.
+- Place search on "Semak rumah saya": OpenStreetMap Nominatim, on explicit search only, cached 24 hours. © OpenStreetMap contributors (ODbL).
 - Coastlines: Natural Earth (public domain) via `world-atlas`.
 - Code: MIT licence.
 
