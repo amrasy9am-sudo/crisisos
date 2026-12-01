@@ -8,14 +8,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** Gauges backfilled per call, and the minimum gap between backfill batches (gentle on JPS). */
-const BACKFILL_BATCH = 30;
+const BACKFILL_BATCH = 100;
 const BACKFILL_GAP_MS = 60_000;
 
 /**
  * GET /api/ingest: store the latest JPS readings in the history database.
  * Called every 15 minutes by pg_cron on Supabase (and daily by Vercel Cron as a backup).
  * Safe to call by anyone: it is idempotent, skips runs less than 10 minutes apart and
- * backfills at most 30 gauges a minute from JPS's 7-day series.
+ * backfills at most 100 gauges a minute from JPS's 7-day series.
  */
 export async function GET() {
   const sql = getSql();
@@ -38,8 +38,8 @@ export async function GET() {
         if (ids.length) {
           const byId = new Map(feed.items.map((s) => [s.id, s]));
           let inserted = 0;
-          for (let i = 0; i < ids.length; i += 6) {
-            const chunk = ids.slice(i, i + 6);
+          for (let i = 0; i < ids.length; i += 10) {
+            const chunk = ids.slice(i, i + 10);
             const series = await Promise.all(chunk.map((id) => getSeries(id)));
             for (let j = 0; j < chunk.length; j++) {
               if (series[j]) inserted += await insertSeries(sql, byId.get(chunk[j])!, series[j]!);
