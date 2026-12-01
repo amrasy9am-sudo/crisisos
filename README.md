@@ -48,7 +48,7 @@ station-coords.json     ─► coordinates for ~430 gauges (from data.gov.my sta
 
 ## Quality
 
-- **46 unit tests** (Vitest): Public InfoBanjir table parsing, data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
+- **49 unit tests** (Vitest): Public InfoBanjir table parsing, MET warning filtering, data parsing, threshold logic, distance and risk, dialect normalisation, emergency detection, intent, place lookup and the answer engine.
 - **Dialect evaluation:** `npm run eval:tanya` checks intent and place understanding on a set of real-style questions in Kelantan, Terengganu and northern dialect, SMS short forms and English. The current set has 30 questions and was used during development, so its score is optimistic; the next step is a held-out set of 200.
 - **CI:** type check, lint, tests, dialect evaluation and build run on every push (GitHub Actions).
 - **Security headers**, input validation with Zod, per-client rate limiting on the assistant.

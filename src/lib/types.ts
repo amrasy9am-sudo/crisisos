@@ -51,7 +51,7 @@ export const STATUS_LABEL: Record<Status, { en: string; ms: string }> = {
   alert: { en: "Alert", ms: "Waspada" },
   warning: { en: "Warning", ms: "Amaran" },
   danger: { en: "Danger", ms: "Bahaya" },
-  unknown: { en: "No data", ms: "Tiada data" },
+  unknown: { en: "Not assessed", ms: "Tiada ambang" },
 };
 
 export type LocatedStation = Station & { lat: number; lon: number };

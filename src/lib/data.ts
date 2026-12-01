@@ -85,15 +85,26 @@ export async function getStations(): Promise<Feed<Station>> {
   return { items, source: "live", fetchedAt, ...(failed ? { error: `${failed} state table(s) could not be read` } : {}) };
 }
 
+/**
+ * MET publishes "Tiada Nasihat" (no cyclone advisory) records and sometimes the same
+ * warning twice with different validity windows. Drop the former, keep one of each text.
+ */
+export function activeWarnings(list: Warning[], now: number): Warning[] {
+  const isNotice = (w: Warning) => /^(tiada nasihat|no advisory)/i.test(w.titleMs.trim()) || /^(tiada nasihat|no advisory)/i.test(w.titleEn.trim());
+  const valid = (w: Warning) => !w.validTo || Date.parse(w.validTo + (/Z|[+-]\d\d:\d\d$/.test(w.validTo) ? "" : "+08:00")) > now;
+  const seen = new Map<string, Warning>();
+  for (const w of list.filter((x) => valid(x) && !isNotice(x))) {
+    const key = `${w.titleMs}|${w.textMs || w.textEn}`;
+    const prev = seen.get(key);
+    if (!prev || (w.validTo ?? "") > (prev.validTo ?? "")) seen.set(key, w);
+  }
+  return [...seen.values()].sort((a, b) => b.issued.localeCompare(a.issued));
+}
+
 /** Active MET warnings: valid_to in the future, newest first. */
 export async function getWarnings(): Promise<Feed<Warning>> {
   const fetchedAt = new Date().toISOString();
-  const active = (list: Warning[]) => {
-    const now = Date.now();
-    return list
-      .filter((w) => !w.validTo || Date.parse(w.validTo + (w.validTo.endsWith("Z") ? "" : "+08:00")) > now)
-      .sort((a, b) => b.issued.localeCompare(a.issued));
-  };
+  const active = (list: Warning[]) => activeWarnings(list, Date.now());
   if (process.env.CRISISOS_FORCE_SAMPLE === "1") {
     return { items: rows(sampleWarnings).map(parseWarning), source: "sample", fetchedAt };
   }
