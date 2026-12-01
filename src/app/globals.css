@@ -97,6 +97,10 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+@media (max-width: 1300px) {
+  .band { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+  .band > section:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 1000px) {
   .cmd-grid { grid-template-columns: 1fr !important; }
   .feed { display: none; }
@@ -105,6 +109,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .mark { padding: 0 10px; }
   .nav a { padding: 0 9px; font-size: 14px; }
   .hero-grid { grid-template-columns: 1fr !important; }
+  .band { grid-template-columns: 1fr !important; }
 }
 @media (max-width: 640px) {
   .ph { flex-wrap: wrap; padding: 8px 12px; }

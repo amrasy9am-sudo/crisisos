@@ -52,9 +52,9 @@ function sampleStations_(): Station[] {
   return dedupe(rows(sampleStations).map(parseStation).filter(Boolean) as Station[]).map((s) => ({ ...s, updatedAt: at }));
 }
 
-async function getText(url: string): Promise<string> {
+async function getText(url: string, fresh = false): Promise<string> {
   const res = await fetch(url, {
-    next: { revalidate: REVALIDATE_SECONDS },
+    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
     headers: { accept: "text/html", "user-agent": "CrisisOS-demo (github.com/amrasy9am-sudo/crisisos)" },
     signal: AbortSignal.timeout(10000),
   });
@@ -63,13 +63,13 @@ async function getText(url: string): Promise<string> {
 }
 
 /** Live JPS river levels from Public InfoBanjir, one request per state, cached 5 minutes. */
-export async function getStations(): Promise<Feed<Station>> {
+export async function getStations(opts: { fresh?: boolean } = {}): Promise<Feed<Station>> {
   const fetchedAt = new Date().toISOString();
   if (process.env.CRISISOS_FORCE_SAMPLE === "1") {
     return { items: sampleStations_(), source: "sample", fetchedAt };
   }
   const codes = Object.keys(STATE_CODES);
-  const results = await Promise.allSettled(codes.map(async (c) => parseStateTable(await getText(stateUrl(c)), c)));
+  const results = await Promise.allSettled(codes.map(async (c) => parseStateTable(await getText(stateUrl(c), opts.fresh), c)));
   const items = dedupe(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
   const failed = results.filter((r) => r.status === "rejected").length;
   // Several states failing usually means the source is down or blocking us: use the sample.

@@ -24,6 +24,7 @@
     "d3-shape": "^3.2.1",
     "d3-zoom": "^3.0.1",
     "next": "^15.5.29",
+    "postgres": "^3.4.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "topojson-client": "^3.1.0",
@@ -31,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@eslint/eslintrc": "^3.3.7",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-scale": "^4.0.9",

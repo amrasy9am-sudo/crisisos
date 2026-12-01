@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStations } from "@/lib/data";
+import { getHistory } from "@/lib/insights";
+import { hoursToDanger, rateFromPoints } from "@/lib/history";
+import { Hydrograph } from "@/components/Hydrograph";
 import { nearest } from "@/lib/geo";
 import { STATUS_LABEL, isLocated } from "@/lib/types";
 import { TopBar } from "@/components/Shell";
@@ -27,6 +30,9 @@ export default async function StationPage({ params }: Params) {
   const s = feed.items.find((x) => x.id === decodeURIComponent(id));
   if (!s) notFound();
   const above = aboveDanger(s);
+  const points = feed.source === "live" ? await getHistory(s.id, 72) : null;
+  const rate = points ? rateFromPoints(points) : null;
+  const eta = hoursToDanger(s.level, s.thresholds.danger, rate);
   const here = isLocated(s) ? s : null;
   const others = here ? nearest(feed.items.filter((x) => x.id !== s.id), here, 6) : [];
   const color = s.status === "normal" || s.status === "unknown" ? "var(--ink)" : `var(--${s.status[0]})`;
@@ -50,6 +56,8 @@ export default async function StationPage({ params }: Params) {
                   <dt className="faint">Berbanding paras bahaya</dt><dd>{above === null ? "-" : `${above > 0 ? "+" : ""}${above.toFixed(2)} m`}</dd>
                   {s.change !== null && <><dt className="faint">Perubahan terkini</dt><dd>{fmtChange(s.change)} m, {TREND_MS[s.trend]}</dd></>}
                   {(s.rain1h !== null || s.rainToday !== null) && <><dt className="faint">Hujan 1 jam / hari ini</dt><dd>{s.rain1h ?? "-"} / {s.rainToday ?? "-"} mm</dd></>}
+                  {rate !== null && <><dt className="faint">Kadar 2 jam terakhir</dt><dd>{rate >= 0 ? "+" : "−"}{Math.abs(rate * 100).toFixed(1)} cm/jam</dd></>}
+                  {eta !== null && <><dt className="faint">Sampai paras bahaya</dt><dd title="Anggaran kasar jika kadar sekarang kekal">~{eta < 10 ? eta.toFixed(1) : Math.round(eta)} jam (anggaran)</dd></>}
                   <dt className="faint">Bacaan</dt><dd>{fmtWhen(s.updatedAt)}</dd>
                 </dl>
               </div>
@@ -64,10 +72,16 @@ export default async function StationPage({ params }: Params) {
                 </tbody>
               </table>
               <div style={{ padding: 14 }} className="note">
-                Graf sejarah 72 jam dan ramalan FloodCast akan tersedia dalam Peringkat 2, selepas CrisisOS mula menyimpan setiap bacaan 15 minit.
+                Anggaran masa ke paras bahaya hanya mengandaikan kadar 2 jam terakhir kekal. Ia bukan ramalan banjir; model ramalan dirancang untuk peringkat seterusnya.
               </div>
             </div>
           </div>
+          {points !== null && (
+            <div className="pn" style={{ marginTop: 1, border: "1px solid var(--rule)" }}>
+              <div className="ph"><h2>Paras air, 72 jam terakhir</h2><span className="faint" style={{ marginLeft: "auto", fontSize: 12.5 }}>{points.length} bacaan disimpan</span></div>
+              <Hydrograph points={points} thresholds={s.thresholds} hours={72} />
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 1, background: "var(--rule)", marginTop: 1, border: "1px solid var(--rule)" }} className="hero-grid">
             {here ? (
               <MalaysiaMap stations={[s, ...others]} selectedId={s.id} height={360} initialRegion={here.lon > 105 ? "borneo" : "peninsula"} />
