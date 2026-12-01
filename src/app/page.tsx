@@ -20,7 +20,7 @@ export default async function Home() {
         <section style={{ position: "relative", borderBottom: "1px solid var(--rule)" }}>
           <div className="hero-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,520px) minmax(0,1fr)", alignItems: "stretch" }}>
             <div style={{ padding: "56px 28px 40px 40px" }}>
-              <p style={{ color: "var(--sea)", fontWeight: 600 }}>Maklumat banjir Malaysia, dari data terbuka JPS dan MET</p>
+              <p style={{ color: "var(--sea)", fontWeight: 600 }}>Maklumat banjir Malaysia, dari data semasa JPS dan MET</p>
               <h1 style={{ fontFamily: "var(--num)", fontWeight: 700, fontSize: "clamp(42px, 6vw, 68px)", lineHeight: 0.96, margin: "14px 0 18px" }}>
                 Tahu sama ada kawasan anda berisiko banjir, sebelum air sampai.
               </h1>
