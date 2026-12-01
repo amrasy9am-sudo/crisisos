@@ -92,3 +92,18 @@ describe("rateFromPoints", () => {
     expect(rateFromPoints(pts.slice(0, 2))).toBeNull();
   });
 });
+
+describe("backfill", () => {
+  it("finds stations without history and inserts their series once", async () => {
+    const { needingBackfill, insertSeries } = await import("@/lib/history");
+    const now = new Date("2026-12-01T14:00:00Z");
+    expect(await needingBackfill(sql, ["A", "B"], 10, 8, now)).toEqual(["A", "B"]);
+    const pts = Array.from({ length: 12 }, (_, i) => ({ t: new Date(now.getTime() - (11 - i) * 900_000).toISOString(), level: 6 + i * 0.3 }));
+    const st = { id: "A", thresholds: { normal: 5, alert: 7, warning: 8, danger: 9 } };
+    expect(await insertSeries(sql, st, pts, 72, now)).toBe(12);
+    expect(await insertSeries(sql, st, pts, 72, now)).toBe(0);
+    expect(await needingBackfill(sql, ["A", "B"], 10, 8, now)).toEqual(["B"]);
+    const ev = await events(sql, 24, now);
+    expect(ev.map((e) => e.to)).toEqual(["danger", "warning", "alert"]);
+  });
+});

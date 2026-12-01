@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getStations } from "@/lib/data";
+import { getSeries, getStations } from "@/lib/data";
 import { getHistory } from "@/lib/insights";
 import { hoursToDanger, rateFromPoints } from "@/lib/history";
 import { Hydrograph } from "@/components/Hydrograph";
@@ -30,7 +30,10 @@ export default async function StationPage({ params }: Params) {
   const s = feed.items.find((x) => x.id === decodeURIComponent(id));
   if (!s) notFound();
   const above = aboveDanger(s);
-  const points = feed.source === "live" ? await getHistory(s.id, 72) : null;
+  const series = feed.source === "live" ? await getSeries(s.id) : null;
+  const points = series
+    ? series.filter((p) => Date.parse(p.t) >= Date.now() - 72 * 3_600_000).map((p) => ({ t: new Date(p.t).toISOString(), level: p.level, status: "unknown" as const }))
+    : feed.source === "live" ? await getHistory(s.id, 72) : null;
   const rate = points ? rateFromPoints(points) : null;
   const eta = hoursToDanger(s.level, s.thresholds.danger, rate);
   const here = isLocated(s) ? s : null;
@@ -78,7 +81,7 @@ export default async function StationPage({ params }: Params) {
           </div>
           {points !== null && (
             <div className="pn" style={{ marginTop: 1, border: "1px solid var(--rule)" }}>
-              <div className="ph"><h2>Paras air, 72 jam terakhir</h2><span className="faint" style={{ marginLeft: "auto", fontSize: 12.5 }}>{points.length} bacaan disimpan</span></div>
+              <div className="ph"><h2>Paras air, 72 jam terakhir</h2><span className="faint" style={{ marginLeft: "auto", fontSize: 12.5 }}>{points.length} bacaan, {series ? "siri 7 hari JPS" : "rekod CrisisOS"}</span></div>
               <Hydrograph points={points} thresholds={s.thresholds} hours={72} />
             </div>
           )}

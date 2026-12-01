@@ -1,6 +1,6 @@
 import "server-only";
 import { parseStation, parseWarning } from "./parse";
-import { STATE_CODES, parseStateTable, stateUrl } from "./infobanjir";
+import { STATE_CODES, parseSeries, parseStateTable, seriesUrl, stateUrl, type SeriesPoint } from "./infobanjir";
 import type { Feed, Station, Warning } from "./types";
 import sampleStations from "../../data/sample-flood-warning.json";
 import sampleWarnings from "../../data/sample-weather-warning.json";
@@ -118,5 +118,21 @@ export async function getWarnings(): Promise<Feed<Warning>> {
       fetchedAt,
       error: e instanceof Error ? e.message : String(e),
     };
+  }
+}
+
+/** JPS's own 7-day series for one gauge, thinned to 15 minutes. Cached 15 minutes. Null on failure. */
+export async function getSeries(id: string): Promise<SeriesPoint[] | null> {
+  try {
+    const res = await fetch(seriesUrl(id), {
+      next: { revalidate: 900 },
+      headers: { accept: "application/json", "user-agent": "CrisisOS-demo (github.com/amrasy9am-sudo/crisisos)" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const pts = parseSeries(JSON.parse(await res.text()), 15);
+    return pts.length ? pts : null;
+  } catch {
+    return null;
   }
 }

@@ -113,3 +113,32 @@ export function parseStateTable(html: string, stateCode: string): Station[] {
   }
   return out;
 }
+
+export function seriesUrl(id: string): string {
+  return `${INFOBANJIR_BASE}/wp-content/themes/enlighten/query/getwaterlevellast7dayslead.php?extra=&station=${encodeURIComponent(id)}`;
+}
+
+export interface SeriesPoint {
+  /** ISO instant */
+  t: string;
+  level: number;
+}
+
+/**
+ * Parse JPS's 7-day, 5-minute series for one gauge (the data behind its hydrograph page).
+ * `everyMinutes` thins it out, keeping readings on that boundary (15 matches our ingest cadence).
+ */
+export function parseSeries(body: unknown, everyMinutes = 5): SeriesPoint[] {
+  const values = (body as { values?: { dt?: string; final?: unknown; clean?: unknown }[] })?.values;
+  if (!Array.isArray(values)) return [];
+  const out: SeriesPoint[] = [];
+  for (const v of values) {
+    const iso = toIsoLocal(String(v.dt ?? ""));
+    const level = num(v.final) ?? num(v.clean);
+    if (!iso || level === null) continue;
+    const minute = Number(iso.slice(14, 16));
+    if (minute % everyMinutes !== 0) continue;
+    out.push({ t: iso.replace(" ", "T") + "+08:00", level });
+  }
+  return out.sort((a, b) => a.t.localeCompare(b.t));
+}

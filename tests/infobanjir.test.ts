@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseStateTable, stateUrl, toIsoLocal } from "@/lib/infobanjir";
+import { parseSeries, parseStateTable, stateUrl, toIsoLocal } from "@/lib/infobanjir";
 
 const html = readFileSync(join(__dirname, "fixtures", "infobanjir-prk.html"), "utf8");
 
@@ -44,5 +44,30 @@ describe("parseStateTable", () => {
 
   it("builds the per-state URL", () => {
     expect(stateUrl("KEL")).toContain("state=KEL");
+  });
+});
+
+describe("parseSeries", () => {
+  const body = {
+    info: { name: "Sg. Kampar", danger: "23.4" },
+    values: [
+      { dt: "24/11/2026 00:05", final: "21.92" },
+      { dt: "24/11/2026 00:00", final: "21.93" },
+      { dt: "24/11/2026 00:15", final: "" , clean: "21.90" },
+      { dt: "24/11/2026 00:30", final: "-9999" },
+    ],
+  };
+  it("reads, sorts and converts to instants", () => {
+    expect(parseSeries(body)).toEqual([
+      { t: "2026-11-24T00:00:00+08:00", level: 21.93 },
+      { t: "2026-11-24T00:05:00+08:00", level: 21.92 },
+      { t: "2026-11-24T00:15:00+08:00", level: 21.9 },
+    ]);
+  });
+  it("thins to a cadence", () => {
+    expect(parseSeries(body, 15).map((p) => p.t.slice(11, 16))).toEqual(["00:00", "00:15"]);
+  });
+  it("tolerates junk", () => {
+    expect(parseSeries(null)).toEqual([]);
   });
 });

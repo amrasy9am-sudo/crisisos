@@ -265,3 +265,50 @@ export function rateFromPoints(points: Point[], windowHours = 2): number | null 
   xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
   return den === 0 ? null : num / den;
 }
+
+/** Stations (from `ids`) with fewer than `min` readings in the last 72 hours, in the given order. */
+export async function needingBackfill(sql: Sql, ids: string[], limit: number, min = 8, now = new Date()): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await sql.query<{ id: string; n: number | string }>(
+    `select station_id as id, count(*) as n from crisisos.readings
+      where station_id = any($1::text[]) and observed_at > $2::timestamptz - interval '72 hours'
+      group by station_id`,
+    [ids, now.toISOString()],
+  );
+  const have = new Map(rows.map((r) => [r.id, Number(r.n)]));
+  return ids.filter((id) => (have.get(id) ?? 0) < min).slice(0, limit);
+}
+
+/** Insert past readings (from JPS's 7-day series) for one station; status from its thresholds. */
+export async function insertSeries(
+  sql: Sql,
+  station: Pick<Station, "id" | "thresholds">,
+  points: { t: string; level: number }[],
+  sinceHours = 72,
+  now = new Date(),
+): Promise<number> {
+  const since = now.getTime() - sinceHours * 3_600_000;
+  const pts = points.filter((p) => Date.parse(p.t) >= since);
+  if (pts.length === 0) return 0;
+  const { statusFromThresholds } = await import("./parse");
+  const rows = await sql.query<{ n: number | string }>(
+    `with ins as (
+       insert into crisisos.readings (station_id, observed_at, level, status)
+       select $1, * from unnest($2::timestamptz[], $3::real[], $4::smallint[])
+       on conflict do nothing returning 1)
+     select count(*)::int as n from ins`,
+    [station.id, pts.map((p) => p.t), pts.map((p) => p.level), pts.map((p) => CODE[statusFromThresholds(p.level, station.thresholds)])],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function lastRunOf(sql: Sql, source: string): Promise<Date | null> {
+  const r = await sql.query<{ t: string | Date | null }>(`select max(started_at) as t from crisisos.ingest_runs where source = $1`, [source]);
+  return r[0]?.t ? new Date(r[0].t) : null;
+}
+
+export async function logRun(sql: Sql, source: string, stations: number, inserted: number, error: string | null = null, now = new Date()) {
+  await sql.query(`insert into crisisos.ingest_runs (started_at, source, stations, inserted, error) values ($1, $2, $3, $4, $5)`, [
+    now.toISOString(), source, stations, inserted, error,
+  ]);
+}
