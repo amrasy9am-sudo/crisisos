@@ -103,6 +103,9 @@ describe("backfill", () => {
     expect(await insertSeries(sql, st, pts, 72, now)).toBe(12);
     expect(await insertSeries(sql, st, pts, 72, now)).toBe(0);
     expect(await needingBackfill(sql, ["A", "B"], 10, 8, now)).toEqual(["B"]);
+    const { markBackfilled } = await import("@/lib/history");
+    await markBackfilled(sql, ["B"], now);
+    expect(await needingBackfill(sql, ["A", "B"], 10, 8, now)).toEqual([]);
     const ev = await events(sql, 24, now);
     expect(ev.map((e) => e.to)).toEqual(["danger", "warning", "alert"]);
   });

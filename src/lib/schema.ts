@@ -39,6 +39,13 @@ create table if not exists crisisos.ingest_runs (
   error       text
 );
 
+-- Gauges already backfilled from JPS's 7-day series (so gauges with no series are not retried every run).
+create table if not exists crisisos.backfill_attempts (
+  station_id  text primary key,
+  at          timestamptz not null
+);
+
+alter table crisisos.backfill_attempts enable row level security;
 alter table crisisos.stations    enable row level security;
 alter table crisisos.readings    enable row level security;
 alter table crisisos.ingest_runs enable row level security;

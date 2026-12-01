@@ -305,8 +305,22 @@ export async function needingBackfill(sql: Sql, ids: string[], limit: number, mi
       group by station_id`,
     [ids, now.toISOString()],
   );
+  const tried = await sql.query<{ id: string }>(
+    `select station_id as id from crisisos.backfill_attempts where station_id = any($1::text[]) and at > $2::timestamptz - interval '24 hours'`,
+    [ids, now.toISOString()],
+  );
   const have = new Map(rows.map((r) => [r.id, Number(r.n)]));
-  return ids.filter((id) => (have.get(id) ?? 0) < min).slice(0, limit);
+  const skip = new Set(tried.map((r) => r.id));
+  return ids.filter((id) => (have.get(id) ?? 0) < min && !skip.has(id)).slice(0, limit);
+}
+
+export async function markBackfilled(sql: Sql, ids: string[], now = new Date()): Promise<void> {
+  if (ids.length === 0) return;
+  await sql.query(
+    `insert into crisisos.backfill_attempts (station_id, at) select unnest($1::text[]), $2::timestamptz
+     on conflict (station_id) do update set at = excluded.at`,
+    [ids, now.toISOString()],
+  );
 }
 
 /** Insert past readings (from JPS's 7-day series) for one station; status from its thresholds. */

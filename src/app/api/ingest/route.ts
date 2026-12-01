@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSeries, getStations } from "@/lib/data";
 import { ensureSchedule, getSql, migrate } from "@/lib/db";
-import { ingest, insertSeries, lastRunOf, logRun, needingBackfill } from "@/lib/history";
+import { ingest, insertSeries, lastRunOf, logRun, markBackfilled, needingBackfill } from "@/lib/history";
 import { STATUS_ORDER } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +45,7 @@ export async function GET() {
               if (series[j]) inserted += await insertSeries(sql, byId.get(chunk[j])!, series[j]!);
             }
           }
+          await markBackfilled(sql, ids);
           await logRun(sql, "backfill", ids.length, inserted);
           backfill = { stations: ids.length, inserted };
         }
