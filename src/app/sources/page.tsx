@@ -32,6 +32,10 @@ export default function Sources() {
         <p className="dim" style={{ marginTop: 8 }}>
           Set data <span className="code">flood-warning</span> di data.gov.my berhenti dikemas kini pada 23 Februari 2024 (disemak 1 Disember 2026). Jadi CrisisOS membaca jadual paras air terkini di Public InfoBanjir, dan hanya menggunakan data.gov.my untuk koordinat stesen. Stesen yang koordinatnya tidak dapat dipadankan tetap dipaparkan dalam jadual, tetapi tidak di peta. Bacaan yang lebih lama daripada 6 jam tidak digunakan untuk anggaran risiko.
         </p>
+        <h2 style={{ fontFamily: "var(--num)", fontSize: 26, marginTop: 30 }}>Sejarah bacaan dan kadar naik</h2>
+        <p className="dim" style={{ marginTop: 8 }}>
+          CrisisOS menyimpan setiap bacaan JPS (kira-kira setiap 15 minit) selama 10 hari. Kadar naik ialah kecerunan garis lurus terbaik bagi bacaan 2 jam terakhir setiap stesen. &quot;Masa ke paras bahaya&quot; hanya mengandaikan kadar itu kekal; sungai sebenar boleh naik lebih laju atau berhenti naik, jadi ia anggaran kasar, bukan ramalan.
+        </p>
         <h2 style={{ fontFamily: "var(--num)", fontSize: 26, marginTop: 30 }}>Bagaimana risiko dikira</h2>
         <p className="dim" style={{ marginTop: 8 }}>
           Untuk lokasi anda, CrisisOS mencari stesen sungai JPS dalam lingkungan 25 km. Stesen dengan status paling tinggi menentukan anggaran: paras bahaya atau amaran dalam 10 km dianggap risiko tinggi, lebih jauh dianggap sederhana. Ini sengaja dibuat mudah dan telus. Ia bukan model kedalaman air untuk rumah anda; model itu dirancang untuk Peringkat 2.

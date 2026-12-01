@@ -139,6 +139,36 @@ export async function trends(sql: Sql, now = new Date()): Promise<Map<string, Tr
 
 export type StatusCounts = Record<Status, number>;
 
+/**
+ * Status counts now and `minutesAgo` earlier, over the same set of gauges (those with a
+ * reading in the 6 hours before both moments), so a growing store never looks like a surge.
+ */
+export async function countsCompared(sql: Sql, now: Date, minutesAgo: number): Promise<{ now: StatusCounts; before: StatusCounts; stations: number }> {
+  const rows = await sql.query<{ when_: string; status: number; n: number | string }>(
+    `with a as (
+       select distinct on (station_id) station_id, status from crisisos.readings
+        where observed_at <= $1::timestamptz and observed_at > $1::timestamptz - interval '6 hours'
+        order by station_id, observed_at desc),
+     b as (
+       select distinct on (station_id) station_id, status from crisisos.readings
+        where observed_at <= $1::timestamptz - make_interval(mins => $2)
+          and observed_at > $1::timestamptz - make_interval(mins => $2) - interval '6 hours'
+        order by station_id, observed_at desc),
+     both_ as (select a.status as sa, b.status as sb from a join b using (station_id))
+     select 'now' as when_, sa as status, count(*) as n from both_ group by sa
+     union all
+     select 'before', sb, count(*) from both_ group by sb`,
+    [now.toISOString(), minutesAgo],
+  );
+  const empty = (): StatusCounts => ({ unknown: 0, normal: 0, alert: 0, warning: 0, danger: 0 });
+  const out = { now: empty(), before: empty(), stations: 0 };
+  for (const r of rows) {
+    const k = statusFromCode(Number(r.status));
+    if (r.when_ === "now") { out.now[k] += Number(r.n); out.stations += Number(r.n); } else out.before[k] += Number(r.n);
+  }
+  return out;
+}
+
 /** Each station's latest status as of `at`, ignoring readings older than 6 hours before it. */
 export async function countsAt(sql: Sql, at: Date): Promise<StatusCounts> {
   const rows = await sql.query<{ status: number; n: number | string }>(

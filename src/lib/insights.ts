@@ -1,6 +1,6 @@
 import "server-only";
 import { getSql } from "./db";
-import { countsAt, events, health, historyFor, hoursToDanger, sparklines, trends, type Health, type Point, type StatusCounts, type StatusEvent } from "./history";
+import { countsCompared, events, health, historyFor, hoursToDanger, sparklines, trends, type Health, type Point, type StatusCounts, type StatusEvent } from "./history";
 import type { Station } from "./types";
 
 export interface Rising {
@@ -17,8 +17,8 @@ export interface Rising {
 
 export interface Insights {
   health: Health;
-  /** status counts now and one hour ago, from stored readings */
-  counts: { now: StatusCounts; hourAgo: StatusCounts } | null;
+  /** status counts now and one hour ago over the same gauges, from stored readings */
+  counts: { now: StatusCounts; hourAgo: StatusCounts; stations: number } | null;
   /** station id -> metres per hour (2-hour least-squares fit) */
   rates: Record<string, number>;
   rising: Rising[];
@@ -31,13 +31,7 @@ export async function getInsights(stations: Station[]): Promise<Insights | null>
   if (!sql) return null;
   try {
     const now = new Date();
-    const [h, tr, cNow, cHour, ev] = await Promise.all([
-      health(sql),
-      trends(sql, now),
-      countsAt(sql, now),
-      countsAt(sql, new Date(now.getTime() - 3_600_000)),
-      events(sql, 24, now),
-    ]);
+    const [h, tr, cmp, ev] = await Promise.all([health(sql), trends(sql, now), countsCompared(sql, now, 60), events(sql, 24, now)]);
     const rates: Record<string, number> = {};
     for (const [id, t] of tr) if (t.ratePerHour !== null) rates[id] = t.ratePerHour;
 
@@ -61,8 +55,9 @@ export async function getInsights(stations: Station[]): Promise<Insights | null>
         spark: spark.get(id) ?? [],
       };
     });
-    const hasHourAgo = h.firstReading !== null && Date.parse(h.firstReading) <= now.getTime() - 3_600_000;
-    return { health: h, counts: hasHourAgo ? { now: cNow, hourAgo: cHour } : null, rates, rising, events: ev };
+    // Only show the comparison once most gauges have an hour of history.
+    const counts = cmp.stations >= stations.length * 0.8 ? { now: cmp.now, hourAgo: cmp.before, stations: cmp.stations } : null;
+    return { health: h, counts, rates, rising, events: ev };
   } catch (e) {
     console.error("insights failed", e);
     return null;

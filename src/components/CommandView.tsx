@@ -262,7 +262,7 @@ export function CommandView({ stations, warnings, insights }: { stations: Statio
                     <span className="faint">24 jam terakhir</span>
                     <span className="dim">{rates[sel.id] !== undefined ? `${fmtRate(rates[sel.id])} cm/jam` : "kadar belum dapat dikira"}</span>
                   </div>
-                  <Hydrograph points={hist?.id === sel.id ? hist.points : []} thresholds={sel.thresholds} hours={24} height={220} />
+                  <Hydrograph points={hist?.id === sel.id ? hist.points : []} thresholds={sel.thresholds} hours={24} height={200} width={400} />
                 </div>
               )}
               <div style={{ padding: "0 14px 14px", display: "flex", gap: 8 }}>

@@ -25,10 +25,10 @@ const LINES = [
  * River level over time with the JPS threshold lines. One y-axis, metres.
  * Hover (or touch) shows the reading under the pointer.
  */
-export function Hydrograph({ points, thresholds, hours, height = 300 }: { points: HydroPoint[]; thresholds: Station["thresholds"]; hours: number; height?: number }) {
+export function Hydrograph({ points, thresholds, hours, height = 300, width = 720 }: { points: HydroPoint[]; thresholds: Station["thresholds"]; hours: number; height?: number; width?: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const W = 720;
+  const W = width;
   const H = height;
   const m = { t: 14, r: 64, b: 26, l: 44 };
   const data = useMemo(() => points.filter((p) => p.level !== null).map((p) => ({ t: new Date(p.t), v: p.level as number })), [points]);
@@ -55,7 +55,7 @@ export function Hydrograph({ points, thresholds, hours, height = 300 }: { points
     .defined((d, i) => i === 0 || d.t.getTime() - data[i - 1].t.getTime() < 2 * 3_600_000)
     .x((d) => x(d.t))
     .y((d) => y(d.v))(data) ?? "";
-  const ticks = x.ticks(6);
+  const ticks = x.ticks(W < 500 ? 4 : 6);
   const yt = y.ticks(5);
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {

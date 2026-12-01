@@ -107,3 +107,14 @@ describe("backfill", () => {
     expect(ev.map((e) => e.to)).toEqual(["danger", "warning", "alert"]);
   });
 });
+
+describe("countsCompared", () => {
+  it("compares the same gauges only", async () => {
+    const { countsCompared } = await import("@/lib/history");
+    const now = await feed([6.8, 7.1, 7.5, 8.1, 8.2], ["normal", "alert", "alert", "warning", "warning"]);
+    const c = await countsCompared(sql, now, 60);
+    expect(c.stations).toBe(2);
+    expect(c.now.warning).toBe(1);
+    expect(c.before.normal).toBe(2);
+  });
+});
