@@ -11,7 +11,7 @@ export interface Sql {
 
 export const RETENTION_DAYS = 10;
 /** Ingest runs closer together than this are skipped, so the endpoint can be called freely. */
-export const MIN_INGEST_GAP_MINUTES = 10;
+export const MIN_INGEST_GAP_MINUTES = 5;
 
 const CODE: Record<Status, number> = { unknown: 0, normal: 1, alert: 2, warning: 3, danger: 4 };
 const FROM_CODE: Status[] = ["unknown", "normal", "alert", "warning", "danger"];
