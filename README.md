@@ -17,7 +17,7 @@ Check whether your area is at risk, see every river gauge on one map, and ask qu
 | **Semak rumah saya** (`/check`) | Type any village, taman or town in Malaysia (OpenStreetMap search), or use GPS. Get an indicative risk level from the nearest gauges within 25 km, with the reason shown |
 | **Tanya CrisisOS** (`/tanya`) | Ask anything about floods in Malay, English or dialect (Kelantan, Terengganu, northern, SMS short forms). Answers are built from live data with source and time; emergencies always get 999 |
 | **Stesen** (`/stations/[id]`) | 72-hour hydrograph with JPS threshold lines, current rate of rise, distance and rough time to danger level, nearby gauges |
-| **Open API** | `GET /api/v1/stations`, `GET /api/v1/warnings`, `GET /api/v1/risk?lat=&lon=`, `GET /api/v1/geocode?q=`, `GET /api/v1/stations/:id/history?hours=`, `POST /api/tanya` |
+| **Open API** | `GET /api/v1/stations`, `GET /api/v1/warnings`, `GET /api/v1/risk?lat=&lon=`, `GET /api/v1/geocode?q=`, `GET /api/v1/stations/:id/history?hours=`, `POST /api/tanya`, `GET /api/health` (history store and schedule status) |
 | **Telegram bot** | Optional webhook at `/api/telegram` for the same assistant |
 
 | Check my home | Tanya CrisisOS |
