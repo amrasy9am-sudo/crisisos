@@ -1,0 +1,32 @@
+[
+ {
+  "warning_issue": {
+   "issued": "2026-12-01T18:00:00",
+   "title_bm": "Amaran Hujan Berterusan (Bahaya)",
+   "title_en": "Continuous Rain Warning (Danger)"
+  },
+  "valid_from": "2026-12-01T18:00:00",
+  "valid_to": "2026-12-04T23:59:00",
+  "heading_bm": "Hujan berterusan dijangka berlaku sehingga 4 Disember",
+  "heading_en": "Continuous rain expected until 4 December",
+  "text_bm": "Kelantan (semua jajahan) dan Terengganu (Besut, Setiu, Kuala Nerus).",
+  "text_en": "Kelantan (all districts) and Terengganu (Besut, Setiu, Kuala Nerus).",
+  "instruction_bm": "",
+  "instruction_en": ""
+ },
+ {
+  "warning_issue": {
+   "issued": "2026-12-01T17:00:00",
+   "title_bm": "Amaran Angin Kencang dan Laut Bergelora",
+   "title_en": "Strong Winds and Rough Seas Warning"
+  },
+  "valid_from": "2026-12-01T17:00:00",
+  "valid_to": "2026-12-03T23:59:00",
+  "heading_bm": "Ombak setinggi 4.5 meter",
+  "heading_en": "Waves up to 4.5 metres",
+  "text_bm": "Perairan Kelantan, Terengganu dan Pahang.",
+  "text_en": "Waters off Kelantan, Terengganu and Pahang.",
+  "instruction_bm": "",
+  "instruction_en": ""
+ }
+]
